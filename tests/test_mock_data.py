@@ -52,6 +52,36 @@ async def test_mock_realtime_info_parses():
     assert info.common.indoor_temperature is not None
 
 
+def test_estimated_heat_pump_power_is_active_when_compressor_runs():
+    from types import SimpleNamespace
+
+    from custom_components.eplucon.const import estimate_heat_pump_active_power
+
+    common = SimpleNamespace(
+        compressor_speed=2500,
+        current_heating_state=0,
+        warmwater=0,
+    )
+    device = SimpleNamespace(realtime_info=SimpleNamespace(common=common))
+
+    assert estimate_heat_pump_active_power(device) == 2.6
+
+
+def test_estimated_heat_pump_power_is_zero_when_inactive():
+    from types import SimpleNamespace
+
+    from custom_components.eplucon.const import estimate_heat_pump_active_power
+
+    common = SimpleNamespace(
+        compressor_speed=0,
+        current_heating_state=0,
+        warmwater=0,
+    )
+    device = SimpleNamespace(realtime_info=SimpleNamespace(common=common))
+
+    assert estimate_heat_pump_active_power(device) == 0
+
+
 async def test_mock_heatloading_status_parses():
     api = mock_client()
     device = next(d for d in await api.get_devices() if d.type == "heat_pump")

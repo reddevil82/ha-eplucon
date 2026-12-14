@@ -118,6 +118,29 @@ def normalize_number(value):
         return 0
 
 
+def estimate_heat_pump_active_power(device) -> float:
+    """Estimate electrical power while the heat pump is active.
+
+    The Ecoforest 3-12 range supplies 3-12 kW of heat with a nominal COP of
+    4.6. At maximum heat output, that corresponds to approximately 12 / 4.6 =
+    2.6 kW electrical input. This is deliberately exposed as an estimate,
+    because the API has no measured electrical-power field.
+    """
+    common = getattr(getattr(device, "realtime_info", None), "common", None)
+    if common is None:
+        return 0
+
+    compressor_speed = normalize_number(
+        getattr(common, "compressor_speed", 0)
+    )
+    heating_state = normalize_number(
+        getattr(common, "current_heating_state", 0)
+    )
+    warmwater_state = normalize_number(getattr(common, "warmwater", 0))
+
+    active = compressor_speed > 0 or heating_state > 0 or warmwater_state > 0
+    return 2.6 if active else 0
+
 
 
 # ------------------------------------------------------------------------------------
@@ -227,6 +250,22 @@ for s in RAW_SENSOR_DEFS:
             exists_fn=lambda device, attr=attr: getattr(getattr(device.realtime_info, "common", {}), attr, None) is not None,
         )
     )
+
+# Estimated electrical power: the heat pump API does not expose a measured
+# value, so keep this separate from the real imported/active-power fields.
+sensor_list.append(
+    EpluconSensorEntityDescription(
+        key="estimated_heat_pump_active_power",
+        name="Estimated Heat Pump Electrical Power",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=estimate_heat_pump_active_power,
+        exists_fn=lambda device: getattr(
+            getattr(device, "realtime_info", None), "common", None
+        ) is not None,
+    )
+)
 
 # ON/OFF sensors
 for s in ONOFF_SENSOR_DEFS:
