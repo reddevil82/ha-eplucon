@@ -137,8 +137,29 @@ def estimate_heat_pump_active_power(device) -> float:
         getattr(common, "current_heating_state", 0)
     )
     warmwater_state = normalize_number(getattr(common, "warmwater", 0))
+    heating_pump_state = normalize_number(
+        getattr(common, "current_heating_pump_state", 0)
+    )
+    brine_pump = normalize_number(
+        getattr(common, "brine_circulation_pump", 0)
+    )
+    production_pump = normalize_number(
+        getattr(common, "production_circulation_pump", 0)
+    )
 
-    active = compressor_speed > 0 or heating_state > 0 or warmwater_state > 0
+    active_request = str(
+        getattr(common, "active_requests_ww", "OFF")
+    ).strip().upper()
+
+    active = (
+        compressor_speed > 0
+        or heating_state > 0
+        or warmwater_state > 0
+        or heating_pump_state > 0
+        or brine_pump > 0
+        or production_pump > 0
+        or active_request not in ("", "OFF", "0")
+    )
     return 2.6 if active else 0
 
 

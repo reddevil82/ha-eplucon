@@ -76,10 +76,33 @@ def test_estimated_heat_pump_power_is_zero_when_inactive():
         compressor_speed=0,
         current_heating_state=0,
         warmwater=0,
+        current_heating_pump_state=0,
+        brine_circulation_pump=0,
+        production_circulation_pump=0,
+        active_requests_ww="OFF",
     )
     device = SimpleNamespace(realtime_info=SimpleNamespace(common=common))
 
     assert estimate_heat_pump_active_power(device) == 0
+
+
+def test_estimated_heat_pump_power_is_active_for_heating_state():
+    from types import SimpleNamespace
+
+    from custom_components.eplucon.const import estimate_heat_pump_active_power
+
+    common = SimpleNamespace(
+        compressor_speed=0,
+        current_heating_state=1,
+        warmwater=0,
+        current_heating_pump_state=1,
+        brine_circulation_pump=0,
+        production_circulation_pump=0,
+        active_requests_ww="OFF",
+    )
+    device = SimpleNamespace(realtime_info=SimpleNamespace(common=common))
+
+    assert estimate_heat_pump_active_power(device) == 2.6
 
 
 async def test_mock_heatloading_status_parses():
